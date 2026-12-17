@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mercy AI</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: #05050f;
+            padding-bottom: 100px;
+        }
+
+        /* ===== КОСМИЧЕСКИЙ ФОН ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% 40%, rgba(120, 60, 255, 0.25), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 60%, rgba(0, 180, 255, 0.2), transparent),
+                radial-gradient(ellipse 50% 30% at 50% 20%, rgba(180, 80, 255, 0.15), transparent),
+                linear-gradient(160deg, #0a0618 0%, #120b2e 40%, #0d1a2f 70%, #050510 100%);
+        }
+
+        /* Большие мягкие свечения */
+        .glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -2;
+            pointer-events: none;
+        }
+        .glow.one {
+            width: 500px; height: 500px;
+            top: -180px; left: -160px;
+            background: radial-gradient(circle, rgba(140, 80, 255, 0.4), transparent 70%);
+            animation: float1 12s ease-in-out infinite;
+        }
+        .glow.two {
+            width: 450px; height: 450px;
+            bottom: -150px; right: -140px;
+            background: radial-gradient(circle, rgba(0, 200, 255, 0.35), transparent 70%);
+            animation: float2 14s ease-in-out infinite;
+        }
+        .glow.three {
+            width: 300px; height: 300px;
+            top: 40%; left: 50%;
+            background: radial-gradient(circle, rgba(255, 100, 200, 0.15), transparent 70%);
+            animation: float3 10s ease-in-out infinite;
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, 30px) scale(1.15); }
+        }
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-40px, -50px) scale(1.1); }
+        }
+        @keyframes float3 {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+            50% { transform: translate(-40%, -60%) scale(1.2); opacity: 1; }
+        }
+
+        /* Звёзды — несколько слоёв */
+        .stars, .stars2, .stars3 {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .stars {
+            background-image: 
+                radial-gradient(1.5px 1.5px at 10% 20%, #fff, transparent),
+                radial-gradient(1px 1px at 30% 65%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 55% 15%, #fff, transparent),
+                radial-gradient(1px 1px at 75% 45%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 90% 80%, #fff, transparent),
+                radial-gradient(1px 1px at 15% 85%, #fff, transparent),
+                radial-gradient(1px 1px at 45% 40%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 65% 75%, #fff, transparent);
+            background-size: 300px 300px;
+            animation: twinkle 5s ease-in-out infinite alternate;
+        }
+        .stars2 {
+            background-image: 
+                radial-gradient(1px 1px at 25% 35%, rgba(180,200,255,0.9), transparent),
+                radial-gradient(1.5px 1.5px at 60% 55%, rgba(200,180,255,0.8), transparent),
+                radial-gradient(1px 1px at 80% 25%, rgba(180,220,255,0.9), transparent),
+                radial-gradient(1px 1px at 5% 55%, rgba(255,200,255,0.7), transparent),
+                radial-gradient(1.5px 1.5px at 95% 60%, rgba(180,255,255,0.8), transparent);
+            background-size: 250px 250px;
+            animation: twinkle 7s ease-in-out infinite alternate-reverse;
+            opacity: 0.7;
+        }
+        .stars3 {
+            background-image: 
+                radial-gradient(2px 2px at 40% 10%, rgba(255,255,255,0.9), transparent),
+                radial-gradient(1px 1px at 70% 90%, rgba(200,220,255,0.8), transparent),
+                radial-gradient(1.5px 1.5px at 20% 50%, rgba(255,200,255,0.7), transparent);
+            background-size: 400px 400px;
+            animation: twinkle 9s ease-in-out infinite alternate;
+            opacity: 0.5;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.4; }
+            100% { opacity: 0.95; }
+        }
+
+        /* ===== ШАПКА ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(5, 5, 15, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .logo {
+            font-weight: 800;
+            font-size: 22px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #c4b5fd, #67e8f9, #a78bfa);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientText 6s ease infinite;
+        }
+        @keyframes gradientText {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a78bfa, #22d3ee);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.4), 0 0 20px rgba(167, 139, 250, 0.35);
+            overflow: hidden;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            margin: 24px 16px 0;
+            padding: 28px 22px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.09);
+            border-radius: 28px;
+            text-align: center;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: 
+                0 8px 32px rgba(0,0,0,0.35),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+            animation: fadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hero h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ffffff, #c4b5fd, #67e8f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero p {
+            color: #a0a0b8;
+            font-size: 14.5px;
+            line-height: 1.5;
+            margin-bottom: 22px;
+            max-width: 280px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #a78bfa 0%, #22d3ee 100%);
+            color: #0a0a1a;
+            border: none;
+            padding: 15px 28px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 24px rgba(167, 139, 250, 0.45);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.25), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .btn:active {
+            transform: scale(0.96);
+            box-shadow: 0 3px 12px rgba(167, 139, 250, 0.4);
+        }
+        .btn:active::after { opacity: 1; }
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* ===== СЕКЦИЯ ===== */
+        .section-title {
+            padding: 28px 20px 14px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #e0e0f0;
+        }
+
+        /* ===== КАРТОЧКИ ===== */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            padding: 0 16px;
+        }
+        .card {
+            background: rgba(255,255,255,0.045);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 22px;
+            padding: 22px 16px 18px;
+            text-align: center;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transition: transform 0.2s, background 0.25s, border-color 0.25s, box-shadow 0.25s;
+            animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:nth-child(1) { animation-delay: 0.08s; }
+        .card:nth-child(2) { animation-delay: 0.16s; }
+        .card:nth-child(3) { animation-delay: 0.24s; }
+        .card:nth-child(4) { animation-delay: 0.32s; }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(167, 139, 250, 0.12), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card:active {
+            transform: scale(0.97);
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(167, 139, 250, 0.35);
+            box-shadow: 0 0 28px rgba(167, 139, 250, 0.2);
+        }
+        .card:active::before { opacity: 1; }
+
+        .card-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .card-icon svg {
+            width: 28px;
+            height: 28px;
+            position: relative;
+            z-index: 1;
+        }
+        .card-icon::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 18px;
+            opacity: 0.9;
+        }
+
+        /* Уникальные цвета иконок */
+        .card:nth-child(1) .card-icon::after {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(139, 92, 246, 0.25));
+            box-shadow: 0 0 24px rgba(99, 102, 241, 0.3);
+        }
+        .card:nth-child(2) .card-icon::after {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.3), rgba(244, 114, 182, 0.2));
+            box-shadow: 0 0 24px rgba(236, 72, 153, 0.25);
+        }
+        .card:nth-child(3) .card-icon::after {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(52, 211, 153, 0.2));
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+        }
+        .card:nth-child(4) .card-icon::after {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(56, 189, 248, 0.2));
+            box-shadow: 0 0 24px rgba(34, 211, 238, 0.25);
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 6px;
+            color: #f0f0f8;
+        }
+        .card-stats {
+            font-size: 12px;
+            color: #67e8f9;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: #34d399;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #34d399;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.85); }
+        }
+
+        /* ===== НИЖНЕЕ МЕНЮ ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(8, 8, 18, 0.88);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-top: 1px solid rgba(255,255,255,0.07);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 28px;
+            z-index: 100;
+        }
+        .nav-item {
+            color: #6b6b80;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: color 0.25s;
+            min-width: 64px;
+            cursor: pointer;
+        }
+        .nav-item.active {
+            color: #67e8f9;
+        }
+        .nav-item .nav-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-item.active .nav-icon svg {
+            filter: drop-shadow(0 0 6px rgba(103, 232, 249, 0.6));
+        }
+        .nav-item svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Анимации появления */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg"></div>
+    <div class="glow one"></div>
+    <div class="glow two"></div>
+    <div class="glow three"></div>
+    <div class="stars"></div>
+    <div class="stars2"></div>
+    <div class="stars3"></div>
+
+    <div class="header">
+        <div class="logo">Mercy AI</div>
+        <div class="avatar" id="user-avatar">M</div>
+    </div>
+
+    <div class="hero">
+        <h1>Привет, <span id="user-name">друг</span>!</h1>
+        <p>Твой личный ИИ-помощник. Пиши код, создавай тексты и общайся на любые темы.</p>
+        <button class="btn" onclick="openBot()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Открыть чат с ИИ
+        </button>
+    </div>
+
+    <div class="section-title">Твой инструментарий</div>
+    <div class="grid">
+        <!-- Программист -->
+        <div class="card" onclick="alert('Режим программиста активирован!')">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="16 18 22 12 16 6"/>
+                    <polyline points="8 6 2 12 8 18"/>
+                </svg>
+            </div>
+            <div class="card-title">Программист</div>
+            <div class="card-stats"><span class="dot"></span> GPT-OSS 20B</div>
+        </div>
+
+        <!-- Писатель -->
+        <div class="card" onclick="alert('Режим писателя активирован!')">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+            </div>
+            <div class="card-title">Писатель</div>
+            <div class="card-stats"><span class="dot"></span> GPT-OSS 120B</div>
+        </div>
+
+        <!-- Психолог -->
+        <div class="card" onclick="alert('Режим психолога активирован!')">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+            </div>
+            <div class="card-title">Психолог</div>
+            <div class="card-stats"><span class="dot"></span> Эмпатия</div>
+        </div>
+
+        <!-- Обычный -->
+        <div class="card" onclick="alert('Обычный режим активирован!')">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="10" rx="2"/>
+                    <circle cx="12" cy="5" r="2"/>
+                    <path d="M12 7v4"/>
+                    <line x1="8" y1="16" x2="8" y2="16"/>
+                    <line x1="16" y1="16" x2="16" y2="16"/>
+                </svg>
+            </div>
+            <div class="card-title">Обычный</div>
+            <div class="card-stats"><span class="dot"></span> Любая тема</div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+            </div>
+            Главная
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </div>
+            Настройки
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+            </div>
+            Статистика
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 12 20 22 4 22 4 12"/>
+                    <rect x="2" y="7" width="20" height="5"/>
+                    <line x1="12" y1="22" x2="12" y2="7"/>
+                    <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+                    <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+                </svg>
+            </div>
+            Бонусы
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#05050f');
+        tg.setBackgroundColor('#05050f');
+
+        const user = tg.initDataUnsafe?.user;
+        if (user) {
+            document.getElementById('user-name').innerText = user.first_name || 'друг';
+            document.getElementById('user-avatar').innerText = (user.first_name || 'M').charAt(0).toUpperCase();
+            if (user.photo_url) {
+                const avatar = document.getElementById('user-avatar');
+                avatar.style.backgroundImage = `url(${user.photo_url})`;
+                avatar.style.backgroundSize = 'cover';
+                avatar.style.backgroundPosition = 'center';
+                avatar.innerText = '';
+            }
+        }
+
+        function openBot() {
+            tg.showAlert("Привет! Сейчас ты можешь задать мне любой вопрос в чате.");
+        }
+    </script>
+</body>
+</html>
